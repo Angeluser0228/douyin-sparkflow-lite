@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SparkFlow Lite</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 60px;
+    background: #0f1115; color: #e6e8ec;
+    font: 14px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h1 span { background: linear-gradient(90deg, #ff8a4c, #ff5c8a); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .sub { color: #8b93a3; font-size: 13px; margin-bottom: 20px; }
+  .card { background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 14px; color: #c9cfdb; font-weight: 600; }
+  label { display: block; font-size: 12px; color: #8b93a3; margin: 12px 0 5px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; background: #0f1115; color: #e6e8ec;
+    border: 1px solid #2c323f; border-radius: 8px; padding: 9px 11px; font: inherit;
+  }
+  textarea { min-height: 68px; resize: vertical; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 130px; }
+  button {
+    background: #232936; color: #e6e8ec; border: 1px solid #333b4a;
+    border-radius: 8px; padding: 8px 15px; font: inherit; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #2c3444; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: linear-gradient(90deg, #ff8a4c, #ff5c8a); border: none; color: #fff; font-weight: 600; }
+  button.danger { color: #ff8f8f; border-color: #4a2f33; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 12px; }
+  .badge.idle { background: #232936; color: #8b93a3; }
+  .badge.running { background: #3a2a12; color: #ffb454; }
+  .badge.done { background: #12301f; color: #3ddc97; }
+  .badge.error { background: #3a1b1b; color: #ff6b6b; }
+  .acct-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .acct-head strong { font-size: 15px; }
+  .meta { color: #8b93a3; font-size: 12px; }
+  .friends { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 10px; max-height: 260px; overflow-y: auto; padding: 4px; background: #12151b; border-radius: 8px; }
+  .friends label { display: flex; align-items: center; gap: 7px; margin: 0; padding: 6px 8px; color: #e6e8ec; font-size: 13px; border-radius: 6px; cursor: pointer; }
+  .friends label:hover { background: #1d222b; }
+  .friends label.off { display: none; }
+  .friends input { margin: 0; accent-color: #ff5c8a; }
+  .friends .ok { color: #3ddc97; font-size: 11px; }
+  .friends .unknown { color: #ffb454; font-size: 11px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: #2a1f2b; border: 1px solid #4a3340; color: #ffc2d4; border-radius: 20px; padding: 3px 6px 3px 11px; font-size: 12px; }
+  .chip button { background: none; border: none; color: #ff8fb0; padding: 0 4px; font-size: 14px; line-height: 1; cursor: pointer; }
+  .chip button:hover { color: #fff; background: none; }
+  .filter { margin-top: 10px; }
+  .filter input { padding: 7px 11px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: #c9cfdb; font-size: 13px; }
+  .check input { accent-color: #ff5c8a; }
+  #log { background: #0b0d11; border: 1px solid #262b36; border-radius: 10px; padding: 12px; height: 260px; overflow-y: auto; font: 12px/1.7 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  #log .warn { color: #ffb454; }
+  #log .error { color: #ff6b6b; }
+  #log .t { color: #5a6474; }
+  .empty { color: #8b93a3; text-align: center; padding: 22px 0; }
+  .hint { color: #8b93a3; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>SparkFlow Lite</span></h1>
+  <div class="sub">抖音火花自动维护 · 精简版 · 只在本机运行 <span id="job" class="badge idle">空闲</span></div>
+  <div id="accounts"></div>
+  <div class="card">
+    <h2>账号</h2>
+    <div class="btns"><button class="primary" id="btn-login">＋ 扫码登录一个账号</button></div>
+    <div class="hint">点击后会弹出一个 Chromium 窗口，用手机抖音扫码。登录态存在本机 state/ 目录里。</div>
+  </div>
+  <div class="card" id="settings-card"></div>
+  <div class="card">
+    <h2>运行日志</h2>
+    <div id="log"></div>
+  </div>
+</div>
+<script>
+const el = (id) => document.getElementById(id);
+const JOB_TEXT = { idle: '空闲', running: '进行中', done: '已完成', error: '出错' };
+
+let logSeq = 0;
+let settingsReady = false;
+let acctSig = '';
+let chosen = {};        // ref → 已勾选的好友名字集合（前端这边说了算，保存时整份提交）
+let filterText = {};    // ref → 搜索框里的关键词
+let saveTimers = {};    // ref → 自动保存的定时器
+let pendingSave = new Set();
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { detail = (await res.json()).detail || detail; } catch (err) {}
+    throw new Error(detail);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function esc(value) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+  return String(value == null ? '' : value).replace(/[&<>"]/g, (c) => map[c]);
+}
+
+function toast(text) {
+  const box = el('log');
+  const line = document.createElement('div');
+  line.innerHTML = '<span class="t">网页</span> ' + esc(text);
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function postJSON(path, payload) {
+  return api(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {}),
+  });
+}
+
+function renderJob(job) {
+  const badge = el('job');
+  const kind = job.busy ? 'running' : (job.state || 'idle');
+  badge.className = 'badge ' + kind;
+  let text = JOB_TEXT[kind] || kind;
+  if (job.name) text += '：' + job.name;
+  if (kind === 'error' && job.detail) text += ' — ' + job.detail;
+  badge.textContent = text;
+}
+
+function renderSettings(config) {
+  const w = config.sendWindow || {};
+  el('settings-card').innerHTML = [
+    '<h2>设置</h2>',
+    '<label>消息模板（发给好友的内容，可以多行）</label>',
+    '<textarea id="cfg-template">' + esc(config.messageTemplate) + '</textarea>',
+    '<div class="check"><input type="checkbox" id="cfg-hitokoto" ' + (config.useHitokoto ? 'checked' : '') +
+      '><span>改用「一言」随机句子（勾上后忽略上面的模板）</span></div>',
+    '<label>发送通道</label>',
+    '<select id="cfg-channel">',
+    '<option value="webchat"' + (config.sendChannel === 'creator' ? '' : ' selected') +
+      '>抖音网页版私信 — 按名字直接点开会话（推荐）</option>',
+    '<option value="creator"' + (config.sendChannel === 'creator' ? ' selected' : '') +
+      '>创作者中心朋友私信 — 靠滚好友列表找人（老路子）</option>',
+    '</select>',
+    '<div class="row">',
+    '<div><label>发送时段 开始（点）</label><input type="number" id="cfg-start" min="0" max="23" value="' + w.startHour + '"></div>',
+    '<div><label>发送时段 结束（点）</label><input type="number" id="cfg-end" min="0" max="23" value="' + w.endHour + '"></div>',
+    '<div><label>打字间隔（毫秒）</label><input type="number" id="cfg-delay" min="0" max="500" value="' + config.typeDelayMs + '"></div>',
+    '</div>',
+    '<div class="row">',
+    '<div><label>好友之间最短等待（秒）</label><input type="number" id="cfg-min" min="0" value="' + config.minIntervalSeconds + '"></div>',
+    '<div><label>好友之间最长等待（秒）</label><input type="number" id="cfg-max" min="0" value="' + config.maxIntervalSeconds + '"></div>',
+    '</div>',
+    '<div class="check"><input type="checkbox" id="cfg-show" ' + (config.showBrowser ? 'checked' : '') +
+      '><span>显示浏览器窗口（看得见操作过程，排错时打开）</span></div>',
+    '<div class="btns"><button id="btn-save">保存设置</button></div>',
+    '<div class="hint">发送时段只影响以后的定时任务；网页上点「立即发送」不受时段限制。' +
+      '「网页版私信」不需要好友列表，所以刷不出好友也照样能发。</div>',
+  ].join('');
+  el('btn-save').onclick = saveSettings;
+}
+
+async function saveSettings() {
+  try {
+    await postJSON('/api/config', {
+      messageTemplate: el('cfg-template').value,
+      useHitokoto: el('cfg-hitokoto').checked,
+      sendChannel: el('cfg-channel').value,
+      sendWindow: { startHour: +el('cfg-start').value, endHour: +el('cfg-end').value },
+      typeDelayMs: +el('cfg-delay').value,
+      minIntervalSeconds: +el('cfg-min').value,
+      maxIntervalSeconds: +el('cfg-max').value,
+      showBrowser: el('cfg-show').checked,
+    });
+    toast('设置已保存');
+  } catch (err) {
+    alert('保存失败：' + err.message);
+  }
+}
+
+function accountCard(account) {
+  const friends = account.friends || [];
+  const sent = new Set(account.sentToday || []);
+  const unknown = new Set(account.pendingToday || []);
+  const chosen = new Set(account.targets || []);
+  const ref = esc(account.ref);
+
+  const mark = (name) => {
+    if (unknown.has(name)) return '<span class="unknown">结果未知</span>';
+    if (sent.has(name)) return '<span class="ok">今日已发</span>';
+    return '';
+  };
+
+  const list = friends.length
+    ? friends.map((name) =>
+        '<label data-name="' + esc(name) + '"><input type="checkbox" data-ref="' + ref +
+        '" value="' + esc(name) + '" ' + (chosen.has(name) ? 'checked' : '') +
+        '><span>' + esc(name) + '</span>' + mark(name) + '</label>').join('')
+    : '<div class="empty">还没有好友列表。走「网页版私信」通道的话不用刷也能发 —— 在上面搜索框里输名字回车直接加人</div>';
+
+
+  const chips = chosen.size
+    ? Array.from(chosen).map((name) =>
+        '<span class="chip">' + esc(name) +
+        '<button data-act="drop" data-ref="' + ref + '" data-name="' + esc(name) +
+        '" title="从维护对象里去掉">✕</button></span>').join('')
+    : '<span class="meta">还没勾人。下面勾一下就是维护对象，勾完自动保存。</span>';
+
+  return [
+    '<div class="card">',
+    '<div class="acct-head"><strong>', esc(account.name), '</strong>',
+    '<span class="meta">ID ', ref, ' · ', account.cookieCount, ' 个 cookie · 登录于 ',
+    esc(account.loginAt || '未知'), '</span></div>',
+    '<div class="meta">维护对象 ', chosen.size, ' 个 · 今日已发 ', sent.size - unknown.size,
+    ' 个', (unknown.size ? ' · 结果未知 ' + unknown.size + ' 个' : ''),
+    ' · 好友 ', friends.length, ' 个（更新于 ', esc(account.friendsUpdatedAt || '从未'), '）</div>',
+    '<div class="chips">', chips, '</div>',
+    '<div class="filter"><input type="text" data-filter="', ref,
+    '" placeholder="搜好友名字，回车勾上第一个；列表里没有的名字回车可直接加"></div>',
+    '<div class="friends" data-list="', ref, '">', list, '</div>',
+    '<div class="btns">',
+    '<button data-busy data-act="friends" data-ref="', ref, '">刷新好友列表</button>',
+    '<button data-act="clear" data-ref="', ref, '">全部取消</button>',
+    '<button class="primary" data-busy data-act="send" data-ref="', ref, '">立即发送一轮</button>',
+    '<button class="danger" data-busy data-act="delete" data-ref="', ref, '">删除账号</button>',
+    '</div></div>',
+  ].join('');
+}
+
+function renderAccounts(accounts) {
+  const sig = JSON.stringify(accounts.map((a) =>
+    [a.ref, a.name, a.friendsUpdatedAt, a.friends.length, a.targets, a.sentToday, a.pendingToday]));
+  accounts.forEach((a) => {
+    // 正在保存的账号别用服务端数据覆盖，免得把你刚点的勾冲掉
+    if (!pendingSave.has(a.ref)) chosen[a.ref] = new Set(a.targets || []);
+  });
+  if (sig === acctSig || pendingSave.size) return;
+  acctSig = sig;
+  el('accounts').innerHTML = accounts.map(accountCard).join('');
+  accounts.forEach((a) => {
+    const input = filterInput(a.ref);
+    if (input) input.value = filterText[a.ref] || '';
+    applyFilter(a.ref);
+  });
+}
+
+function nodeByData(attr, ref) {
+  return Array.from(document.querySelectorAll('[' + attr + ']'))
+    .find((node) => node.getAttribute(attr) === ref);
+}
+
+const listNode = (ref) => nodeByData('data-list', ref);
+const filterInput = (ref) => nodeByData('data-filter', ref);
+
+function applyFilter(ref) {
+  const node = listNode(ref);
+  if (!node) return;
+  const keyword = (filterText[ref] || '').trim().toLowerCase();
+  node.querySelectorAll('label[data-name]').forEach((label) => {
+    const hit = !keyword || label.dataset.name.toLowerCase().indexOf(keyword) >= 0;
+    label.classList.toggle('off', !hit);
+  });
+}
+
+async function saveTargets(ref) {
+  const targets = Array.from(chosen[ref] || []);
+  try {
+    await postJSON('/api/accounts/' + encodeURIComponent(ref) + '/targets', { targets: targets });
+    toast('维护对象已保存：' + targets.length + ' 个');
+    acctSig = '';   // 让下一轮轮询重绘，把上面的小标签刷新掉
+  } catch (err) {
+    alert('保存失败：' + err.message);
+  } finally {
+    pendingSave.delete(ref);
+  }
+}
+
+function queueSave(ref) {
+  pendingSave.add(ref);
+  clearTimeout(saveTimers[ref]);
+  saveTimers[ref] = setTimeout(() => saveTargets(ref), 600);
+}
+
+function updateButtons(busy) {
+  document.querySelectorAll('[data-busy]').forEach((btn) => { btn.disabled = !!busy; });
+  el('btn-login').disabled = !!busy;
+}
+
+el('accounts').addEventListener('change', (event) => {
+  const box = event.target;
+  if (box.type !== 'checkbox' || !box.dataset.ref) return;
+  const ref = box.dataset.ref;
+  chosen[ref] = chosen[ref] || new Set();
+  if (box.checked) chosen[ref].add(box.value); else chosen[ref].delete(box.value);
+  queueSave(ref);
+});
+
+el('accounts').addEventListener('input', (event) => {
+  const input = event.target;
+  const ref = input.getAttribute('data-filter');
+  if (!ref) return;
+  filterText[ref] = input.value;
+  applyFilter(ref);
+});
+
+// 搜索框里按回车 = 勾上当前筛出来的第一个人，然后清空关键词接着搜下一个。
+// 列表里根本没这个名字时，也可以直接把输入的名字加成维护对象 ——
+// 「网页版私信」通道是按名字去点会话的，不需要好友列表里有它。
+el('accounts').addEventListener('keydown', (event) => {
+  const input = event.target;
+  const ref = input.getAttribute && input.getAttribute('data-filter');
+  if (event.key !== 'Enter' || !ref) return;
+  event.preventDefault();
+  const keyword = (input.value || '').trim();
+  const node = listNode(ref);
+  const label = node && node.querySelector('label[data-name]:not(.off)');
+  const box = label && label.querySelector('input[type=checkbox]');
+  chosen[ref] = chosen[ref] || new Set();
+
+  if (!box) {
+    if (!keyword) return;
+    if (!confirm('好友列表里没有「' + keyword + '」。\n仍然加成维护对象吗？' +
+                 '\n（名字要和抖音里显示的一模一样，走「网页版私信」通道才能发）')) return;
+    chosen[ref].add(keyword);
+  } else {
+    box.checked = true;
+    chosen[ref].add(box.value);
+  }
+  queueSave(ref);
+  input.value = '';
+  filterText[ref] = '';
+  applyFilter(ref);
+});
+
+el('accounts').addEventListener('click', async (event) => {
+  const btn = event.target.closest('button[data-act]');
+  if (!btn) return;
+  const ref = btn.dataset.ref;
+  try {
+    if (btn.dataset.act === 'drop') {
+      const name = btn.dataset.name;
+      chosen[ref] = chosen[ref] || new Set();
+      chosen[ref].delete(name);
+      const node = listNode(ref);
+      const label = node && node.querySelector('label[data-name="' + name.replace(/"/g, '\\"') + '"]');
+      const box = label && label.querySelector('input[type=checkbox]');
+      if (box) box.checked = false;
+      pendingSave.add(ref);
+      await saveTargets(ref);
+    } else if (btn.dataset.act === 'clear') {
+      if (!(chosen[ref] || new Set()).size) return;
+      if (!confirm('把这个账号的维护对象全部取消？')) return;
+      chosen[ref] = new Set();
+      const node = listNode(ref);
+      if (node) node.querySelectorAll('input[type=checkbox]').forEach((b) => { b.checked = false; });
+      pendingSave.add(ref);
+      await saveTargets(ref);
+    } else if (btn.dataset.act === 'friends') {
+      await postJSON('/api/accounts/' + encodeURIComponent(ref) + '/friends');
+      toast('开始刷新好友列表，请看下面的日志');
+    } else if (btn.dataset.act === 'send') {
+      const picked = Array.from(chosen[ref] || []);
+      if (!picked.length) {
+        alert('还没勾人：先在下面勾上要维护火花的好友（勾完自动保存），再点发送。');
+        return;
+      }
+      if (!confirm('确认现在给这 ' + picked.length + ' 个好友各发一条消息？\n' + picked.join('、'))) return;
+      await postJSON('/api/accounts/' + encodeURIComponent(ref) + '/send', { onlyUnsent: true });
+      toast('开始发送，请看下面的日志');
+    } else if (btn.dataset.act === 'delete') {
+      if (!confirm('删除这个账号？本机保存的登录态也会一起删掉。')) return;
+      await api('/api/accounts/' + encodeURIComponent(ref), { method: 'DELETE' });
+      delete chosen[ref];
+      acctSig = '';
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+el('btn-login').onclick = async () => {
+  try {
+    await postJSON('/api/login');
+    toast('已启动登录，请在弹出的浏览器窗口里用手机扫码');
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+async function pollState() {
+  let state;
+  try {
+    state = await api('/api/state');
+  } catch (err) {
+    return;
+  }
+  renderJob(state.job);
+  if (!settingsReady) {
+    renderSettings(state.config);
+    settingsReady = true;
+  }
+  renderAccounts(state.accounts);
+  updateButtons(state.job.busy);
+}
+
+async function pollLogs() {
+  let data;
+  try {
+    data = await api('/api/logs?since=' + logSeq);
+  } catch (err) {
+    return;
+  }
+  if (data.latest < logSeq) {
+    // 服务端重启过，序号从 0 重新开始了，跟着清一次，不然会一直收不到新日志
+    logSeq = 0;
+    el('log').innerHTML = '';
+    return;
+  }
+  if (!data.entries.length) return;
+
+  const box = el('log');
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  data.entries.forEach((entry) => {
+    const line = document.createElement('div');
+    line.className = entry.level;
+    line.innerHTML = '<span class="t">' + esc(entry.time) + '</span> ' + esc(entry.text);
+    box.appendChild(line);
+    logSeq = entry.seq;
+  });
+  while (box.childElementCount > 500) box.removeChild(box.firstChild);
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+pollState();
+pollLogs();
+setInterval(pollState, 2000);
+setInterval(pollLogs, 1500);
+
+
+
+
+
+</script>
+</body>
+</html>

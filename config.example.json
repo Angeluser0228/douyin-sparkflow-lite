@@ -1,0 +1,10 @@
+{
+  "messageTemplate": "✨今日火花+1",
+  "useHitokoto": false,
+  "hitokotoTypes": ["诗词"],
+  "sendWindow": { "startHour": 10, "endHour": 18 },
+  "typeDelayMs": 60,
+  "minIntervalSeconds": 20,
+  "maxIntervalSeconds": 60,
+  "showBrowser": false
+}

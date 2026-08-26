@@ -1,0 +1,7 @@
+fastapi==0.117.1
+uvicorn==0.34.0
+Jinja2==3.1.6
+python-multipart==0.0.20
+playwright==1.56.0
+requests==2.32.5
+tzdata==2025.2

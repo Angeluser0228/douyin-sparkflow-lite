@@ -1,0 +1,11 @@
+# 含 cookie，绝对不能提交
+accounts.json
+config.json
+state/
+logs/
+debug/
+
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
