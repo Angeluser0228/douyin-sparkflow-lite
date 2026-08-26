@@ -11,16 +11,35 @@
 
 ## 启动
 
+需要 Python 3.10 以上，Windows / macOS / Linux 都能跑。
+
+macOS / Linux：
+
 ```bash
 git clone https://github.com/<你的用户名>/douyin-sparkflow-lite.git ~/douyin-sparkflow-lite
 cd ~/douyin-sparkflow-lite
 bash start.sh
 ```
 
+Windows：双击 `start.bat`，或者在 PowerShell 里
+
+```powershell
+git clone https://github.com/<你的用户名>/douyin-sparkflow-lite.git
+cd douyin-sparkflow-lite
+.\start.bat
+```
+
+`start.bat` 不灵的话，手动敲这几行也一样（PowerShell 或 cmd 都行）：
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m playwright install chromium
+.venv\Scripts\python -m sparkflow
+```
+
 第一次会自动建虚拟环境、装依赖、下载 Chromium，要几分钟。之后再跑就是几秒。
 然后浏览器打开 <http://127.0.0.1:8787>。
-
-需要 Python 3.10 以上、macOS / Linux。
 
 ## 用法
 
@@ -32,8 +51,9 @@ bash start.sh
 
 排错时把设置里的「显示浏览器窗口」打开，就能看见它在页面上做什么。
 
-想每天自动跑，可以自己用 `cron` 或 `launchd` 定时执行 `.venv/bin/python run_once.py`
-（电脑得开着、并且已经登录过一次）。
+想每天自动跑，可以自己定时执行 `run_once.py`（电脑得开着、并且已经登录过一次）：
+macOS / Linux 用 `cron` 或 `launchd` 跑 `.venv/bin/python run_once.py`，
+Windows 用「任务计划程序」跑 `.venv\Scripts\python.exe run_once.py`。
 
 ## 文件说明
 
